@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 import numpy as np
 
 from .utils import safe_normalize
@@ -32,6 +34,35 @@ class PotentialFields:
         self.max_repulsion = float(max_repulsion)
         # доля тангенциальной составляющей (обходим препятствие по дуге)
         self.k_tangent = 0.9
+        # минимальная толщина зоны влияния, до которой она может сузиться у цели
+        self.min_influence = 0.05
+
+    def effective_influence(
+        self,
+        pos: np.ndarray,
+        goal: Optional[np.ndarray],
+        center: np.ndarray,
+        radius: float,
+        influence: float,
+    ) -> float:
+        """Толщина зоны влияния препятствия с учётом положения цели.
+
+        Если цель лежит внутри зоны влияния (близко к препятствию), то при
+        постоянной зоне отталкивание не даёт дрону долететь до цели: он
+        зависает там, где притяжение уравновешено отталкиванием. Поэтому по
+        мере приближения дрона к цели зона плавно сужается до расстояния
+        «цель — поверхность препятствия»: в самой цели отталкивание равно нулю,
+        а вдали от цели зона прежняя и обход работает как раньше.
+        """
+        if goal is None:
+            return influence
+        goal_surface = float(np.hypot(goal[0] - center[0], goal[1] - center[1])) - radius
+        if goal_surface >= influence:
+            return influence
+        goal_surface = max(goal_surface, self.min_influence)
+        dist_goal = float(np.linalg.norm(np.asarray(goal, dtype=float) - pos))
+        w = min(dist_goal / influence, 1.0)
+        return goal_surface + (influence - goal_surface) * w
 
     def attraction(self, pos: np.ndarray, goal: np.ndarray) -> np.ndarray:
         """Вектор притяжения к цели (пропорциональный P-регулятор).
@@ -43,7 +74,13 @@ class PotentialFields:
         return self.k_goal * (goal - pos)
 
     def repulsion_from_obstacle(
-        self, pos: np.ndarray, center: np.ndarray, radius: float, influence: float
+        self,
+        pos: np.ndarray,
+        center: np.ndarray,
+        radius: float,
+        influence: float,
+        goal: Optional[np.ndarray] = None,
+        side: Optional[int] = None,
     ) -> np.ndarray:
         """Вектор отталкивания от одного препятствия (в пределах сенсора).
 
@@ -54,6 +91,11 @@ class PotentialFields:
 
         Если препятствие за пределами sensor_range — возвращается нулевой вектор
         (имитация ограниченного восприятия среды / псевдо-SLAM, вариант B).
+
+        goal — цель дрона; если задана, зона влияния сужается у цели
+        (см. effective_influence), а обход идёт со стороны цели.
+        side — сторона обхода (+1 против часовой, -1 по часовой); если не
+        задана, выбирается по этому препятствию (см. detour_side).
         """
         # препятствие рассматриваем как «круг» в горизонтальной плоскости XY
         # (модель цилиндра): обход считаем по 2D-проекции, вертикаль не мешает
@@ -65,6 +107,8 @@ class PotentialFields:
         # не учитываем препятствия дальше зоны восприятия сенсора
         if dist > self.sensor_range:
             return np.zeros(3)
+
+        influence = self.effective_influence(pos, goal, center, radius, influence)
 
         # сила растёт при приближении к поверхности (поверхность на dist == radius)
         surface_dist = max(dist - radius, 1e-6)
@@ -78,11 +122,32 @@ class PotentialFields:
 
         radial_dir = safe_normalize(delta)  # от центра препятствия к дрону
         # тангенциальное направление (перпендикуляр в плоскости XY)
-        tangent_dir = np.array([-radial_dir[1], radial_dir[0], 0.0])
+        if side is None:
+            side = self.detour_side(pos, goal, center)
+        tangent_dir = side * np.array([-radial_dir[1], radial_dir[0], 0.0])
 
         return strength * radial_dir + self.k_tangent * strength * tangent_dir
 
-    def attraction_scale(self, pos: np.ndarray, obstacles: list) -> float:
+    def detour_side(
+        self, pos: np.ndarray, goal: Optional[np.ndarray], center: np.ndarray
+    ) -> int:
+        """Сторона обхода препятствия: +1 — против часовой, -1 — по часовой.
+
+        Обходим с той стороны, где цель: иначе касательная тянет от цели,
+        притяжение — к ней, и дрон зависает (локальный минимум). Небольшой
+        допуск в пользу «против часовой» при лобовом подходе, чтобы направление
+        не дёргалось, пока цель ровно за препятствием.
+        """
+        if goal is None:
+            return 1
+        radial = safe_normalize(np.array([pos[0] - center[0], pos[1] - center[1]]))
+        to_goal = safe_normalize(np.array([goal[0] - pos[0], goal[1] - pos[1]]))
+        ccw = np.array([-radial[1], radial[0]])
+        return -1 if float(np.dot(ccw, to_goal)) < -0.1 else 1
+
+    def attraction_scale(
+        self, pos: np.ndarray, obstacles: list, goal: Optional[np.ndarray] = None
+    ) -> float:
         """Коэффициент подавления притяжения к цели вблизи препятствий.
 
         1.0 — вдали от препятствий; 0.0 — на поверхности препятствия.
@@ -97,9 +162,12 @@ class PotentialFields:
             # используем горизонтальную дистанцию (препятствие = цилиндр)
             dist = float(np.linalg.norm(np.array([pos[0] - obs.center[0], pos[1] - obs.center[1]])))
             surface_dist = max(dist - obs.radius, 0.0)
-            if surface_dist >= obs.influence_radius:
+            influence = self.effective_influence(
+                pos, goal, obs.center, obs.radius, obs.influence_radius
+            )
+            if surface_dist >= influence:
                 continue
-            f = max(surface_dist / obs.influence_radius, 0.0)
+            f = max(surface_dist / influence, 0.0)
             scale = min(scale, f)
         return float(scale)
 
@@ -110,9 +178,9 @@ class PotentialFields:
         obstacles: list,
     ) -> np.ndarray:
         """Суммарный управляющий вектор от потенциальных полей."""
-        force = self.attraction(pos, goal) * self.attraction_scale(pos, obstacles)
+        force = self.attraction(pos, goal) * self.attraction_scale(pos, obstacles, goal)
         for obs in obstacles:
             force += self.repulsion_from_obstacle(
-                pos, obs.center, obs.radius, obs.influence_radius
+                pos, obs.center, obs.radius, obs.influence_radius, goal
             )
         return force

@@ -41,11 +41,19 @@ class FormationController:
         desired = self.desired_position(leader.position, drone.formation_offset)
         return float(np.linalg.norm(desired - drone.position))
 
-    def formation_correction(self, drone: Drone, leader: Drone) -> np.ndarray:
-        """Вектор возврата к точке формации (для ведомых)."""
+    def formation_correction(
+        self, drone: Drone, leader: Drone, desired: ArrayLike | None = None
+    ) -> np.ndarray:
+        """Вектор возврата к точке формации (для ведомых).
+
+        desired — точка формации, если её нужно скорректировать
+        (например, вытолкнуть из препятствия); по умолчанию leader + offset.
+        """
         if drone.is_leader or drone.id == leader.id:
             return np.zeros(3)
-        desired = self.desired_position(leader.position, drone.formation_offset)
+        if desired is None:
+            desired = self.desired_position(leader.position, drone.formation_offset)
+        desired = np.asarray(desired, dtype=float)
         error_vec = desired - drone.position
         return self.k_formation * error_vec
 
