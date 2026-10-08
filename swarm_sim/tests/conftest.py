@@ -21,3 +21,7 @@ def scenario01_config_path() -> Path:
 @pytest.fixture
 def scenario02_config_path() -> Path:
     return SWARM_SIM_ROOT / "configs" / "scenario_02_with_obstacle.yaml"
+
+@pytest.fixture
+def configs_dir() -> Path:
+    return SWARM_SIM_ROOT / "configs"

@@ -42,6 +42,9 @@ def main() -> None:
     args = parser.parse_args()
 
     config = load_config(args.config)
+    if config.get("type") == "interception":
+        sys.exit("Это конфиг игры перехвата — запустите run_interception.py --config "
+                 f"{args.config}")
     sim = build_simulation_from_config(config, args.output)
 
     print(f"Конфиг: {args.config}")
