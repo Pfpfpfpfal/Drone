@@ -1,0 +1,14 @@
+# Полная классика: байесовский прогноз -> венгерские роли -> упреждение/Аполлоний -> ORCA.
+seed: 4
+world: {density: 0.10, n_goals: 3}
+evader: {policy: direct}
+swarm:
+  n: 6
+  speed_ratio: 0.85
+  controller:
+    type: classic
+    predictor: bayes           # bayes | cv
+    roles: {type: hungarian, n_trackers: 2}   # hungarian | none
+    aim: {tracker: lead, blocker: apollonius} # pure_pursuit | pn | lead | apollonius
+    navigator: {type: orca}    # apf | orca
+game: {t_max: 60}

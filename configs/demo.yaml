@@ -1,0 +1,37 @@
+# Демо-сценарий: X летит к тайной цели среди препятствий, рой стоит на месте.
+seed: 1
+
+world:
+  size: [100, 100, 30]
+  dimension: 2.5d
+  flight_z: 10
+  n_goals: 3
+  goal_radius: 3
+  density: 0.10
+
+evader:
+  policy: direct   # direct | deceptive | evasive
+  dynamics: {v_max: 10, a_max: 8, max_turn_rate: 3.0}
+  lookahead: 5
+
+swarm:
+  n: 4
+  speed_ratio: 0.85
+
+game:
+  dt: 0.05
+  t_max: 60
+  r_capture: 2.0
+
+env:
+  goals_known: true
+
+viz:
+  pixels_per_meter: 7
+  fps: 30
+
+# Блок Б: настройки поведения X (значения по умолчанию, раскомментируйте при необходимости).
+# evader:
+#   deceptive: {mode: fraction, turn_fraction: 0.6}      # или mode: ambiguity, detour_budget: 0.3
+#   evasive:   {base: direct, r_evade: 25}
+#   style_randomization: {enabled: true}

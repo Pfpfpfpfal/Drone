@@ -1,0 +1,14 @@
+# Усложнённый режим: список целей рою неизвестен (прогноз — продление + «открытые направления»).
+seed: 11
+world: {density: 0.10}
+env: {goals_known: false}
+swarm:
+  n: 6
+  speed_ratio: 0.85
+  controller:
+    type: classic
+    predictor: bayes
+    roles: {type: hungarian, n_trackers: 2}
+    aim: {tracker: lead, blocker: apollonius}
+    navigator: {type: orca}
+game: {t_max: 60}

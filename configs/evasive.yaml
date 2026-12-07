@@ -1,0 +1,8 @@
+# Уклоняющийся X: рой стоит на месте, X обходит перехватчиков, оказавшихся на пути.
+seed: 5
+world: {density: 0.05, n_goals: 3, swarm_x_range: [0.4, 0.7]}
+evader:
+  policy: evasive
+  evasive: {base: direct, r_evade: 25, zone_margin: 3}
+swarm: {n: 8}
+game: {t_max: 60}

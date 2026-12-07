@@ -1,0 +1,8 @@
+# Хитрый X: сначала летит к ложной цели, затем разворачивается к настоящей.
+seed: 3
+world: {density: 0.10, n_goals: 3}
+evader:
+  policy: deceptive
+  deceptive: {mode: ambiguity, detour_budget: 0.3}
+swarm: {n: 0}
+game: {t_max: 60}

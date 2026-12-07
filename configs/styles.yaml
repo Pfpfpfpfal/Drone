@@ -1,0 +1,12 @@
+# Б4: случайный стиль полёта X (скорость, упреждение, шум курса) — разнообразие для датасета.
+seed: 7
+world: {density: 0.10}
+evader:
+  policy: direct
+  style_randomization:
+    enabled: true
+    speed_frac: [0.7, 1.0]
+    lookahead: [3.0, 8.0]
+    heading_noise: [0.0, 0.2]
+    speed_noise: [0.0, 0.08]
+swarm: {n: 0}

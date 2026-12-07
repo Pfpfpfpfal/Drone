@@ -1,0 +1,13 @@
+# Окружность Аполлония по продлению скорости X, без ролей.
+seed: 11
+world: {density: 0.0}
+swarm:
+  n: 6
+  speed_ratio: 0.85
+  controller:
+    type: classic
+    predictor: cv
+    roles: {type: none}
+    aim: {tracker: apollonius, blocker: apollonius}
+    navigator: {type: orca}
+game: {t_max: 60}

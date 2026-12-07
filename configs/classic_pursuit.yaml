@@ -1,0 +1,13 @@
+# Базовая погоня: все дроны летят в текущее положение X (прогноза и ролей нет).
+seed: 11
+world: {density: 0.10}
+swarm:
+  n: 6
+  speed_ratio: 0.85
+  controller:
+    type: classic
+    predictor: cv
+    roles: {type: none}
+    aim: {tracker: pure_pursuit, blocker: pure_pursuit}
+    navigator: {type: orca}
+game: {t_max: 60}

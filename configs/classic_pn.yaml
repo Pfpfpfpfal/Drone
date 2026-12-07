@@ -1,0 +1,13 @@
+# Пропорциональная навигация (N = 4) без ролей.
+seed: 11
+world: {density: 0.10}
+swarm:
+  n: 6
+  speed_ratio: 0.85
+  controller:
+    type: classic
+    predictor: cv
+    roles: {type: none}
+    aim: {tracker: pn, blocker: pn, pn_gain: 4.0}
+    navigator: {type: orca}
+game: {t_max: 60}
