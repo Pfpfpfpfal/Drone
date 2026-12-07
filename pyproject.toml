@@ -33,7 +33,8 @@ packages = ["intercept"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not slow'"
+markers = ["slow: статистические приёмочные прогоны (полный набор: pytest -m '')"]
 
 [tool.ruff]
 line-length = 110

@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from ..config import Config
-from ..viz.render import Overlay
 from ..world.world import World
 from .aiming import make_aim
 from .navigation import Neighbor, make_navigator
 from .prediction import make_predictor
 from .roles import make_allocator
 from .types import Prediction, Role, SwarmObs
+
+if TYPE_CHECKING:
+    from ..viz.render import Overlay
 
 
 class SwarmController:
@@ -58,6 +62,8 @@ class SwarmController:
 
     def overlay(self) -> Overlay:
         """Подсказки для визуализации: роли, точки прицеливания, гипотезы прогноза."""
+        from ..viz.render import Overlay
+
         roles = [
             ("T" if self.roles[i].kind == "tracker" else f"B{self.roles[i].hypothesis + 1}")
             if i in self.roles

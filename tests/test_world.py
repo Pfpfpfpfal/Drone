@@ -26,6 +26,7 @@ def check_valid(w: World, cfg: WorldConfig):
     assert len(w.goals) == cfg.n_goals and len(w.pursuer_starts) == 4
 
 
+@pytest.mark.slow
 def test_1000_maps_valid():
     cfg = WorldConfig()
     for i in range(1000):

@@ -99,6 +99,7 @@ def test_aim_strategies_return_finite_points(name):
     assert np.all(np.isfinite(a)) and a.shape == (3,)
 
 
+@pytest.mark.slow
 def test_strategy_ordering_against_direct_evader():
     """Против прямого X без препятствий при v_P < v_E: Аполлоний >= ПН >= погоня по доле перехватов."""
     seeds = range(40)

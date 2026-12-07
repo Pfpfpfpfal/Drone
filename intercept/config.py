@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import difflib
+import math
 import types
 import typing
 from dataclasses import dataclass, field, fields, is_dataclass
@@ -392,6 +393,39 @@ class VizConfig:
 
 
 @dataclass
+class ObservationConfig:
+    type: str = "perfect"  # perfect | noisy
+    position_std: float = 1.0  # м, независимый шум каждого датчика
+    dropout: float = 0.0
+    delay: float = 0.0  # с, постоянная задержка доставки
+    max_range: float = 200.0
+    fov_deg: float = 360.0  # конус вокруг скорости дрона; в покое обзор круговой
+    occlusion: bool = True
+    tracker: str = "cv"  # cv | ca
+    process_std: float = 1.0  # СКО ускорения (cv) / рывка (ca)
+    initial_position_std: float = 10.0
+    initial_velocity_std: float = 10.0
+
+    def validate(self) -> list[str]:
+        e = []
+        if self.type not in ("perfect", "noisy"):
+            e.append("type: допустимо 'perfect' или 'noisy'")
+        if self.tracker not in ("cv", "ca"):
+            e.append("tracker: допустимо 'cv' или 'ca'")
+        for n in ("position_std", "delay", "process_std"):
+            if getattr(self, n) < 0:
+                e.append(f"{n}: должно быть >= 0")
+        for n in ("max_range", "initial_position_std", "initial_velocity_std"):
+            if getattr(self, n) <= 0:
+                e.append(f"{n}: должно быть > 0")
+        if not 0 <= self.dropout <= 1:
+            e.append("dropout: должно быть в [0, 1]")
+        if not 0 < self.fov_deg <= 360:
+            e.append("fov_deg: должно быть в (0, 360]")
+        return e
+
+
+@dataclass
 class Config:
     seed: int = 0
     world: WorldConfig = field(default_factory=WorldConfig)
@@ -400,6 +434,7 @@ class Config:
     game: GameConfig = field(default_factory=GameConfig)
     env: EnvConfig = field(default_factory=EnvConfig)
     viz: VizConfig = field(default_factory=VizConfig)
+    observation: ObservationConfig = field(default_factory=ObservationConfig)
 
     def validate(self) -> list[str]:
         return []
@@ -437,6 +472,8 @@ def _convert(value, tp, path: str):
     if tp is float:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ConfigError(f"{path}: ожидалось число, получено {value!r}")
+        if not math.isfinite(value):
+            raise ConfigError(f"{path}: ожидалось конечное число, получено {value!r}")
         return float(value)
     if tp is str:
         if not isinstance(value, str):
@@ -475,13 +512,18 @@ def config_from_dict(data: dict) -> Config:
     return _from_dict(Config, data, "")
 
 
-def load_config(path: str | Path) -> Config:
+def load_settings(cls, path: str | Path, section: str = ""):
+    """Загрузить YAML по схеме; ошибки включают файл и полный путь поля."""
     path = Path(path)
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as exc:
         raise ConfigError(f"{path}: ошибка YAML: {exc}") from exc
     try:
-        return config_from_dict(data or {})
+        return _from_dict(cls, data or {}, section)
     except ConfigError as exc:
         raise ConfigError(f"{path}: {exc}") from exc
+
+
+def load_config(path: str | Path) -> Config:
+    return load_settings(Config, path)

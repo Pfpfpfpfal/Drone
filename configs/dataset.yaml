@@ -1,0 +1,13 @@
+base_config: classic_full.yaml
+maps: 5000
+episodes_per_map: 10
+policies: [direct, deceptive, evasive]
+swarm_sizes: [0, 4]
+densities: [0.0, 0.10, 0.25]
+split: [0.8, 0.1, 0.1]
+seed: 42
+sample_dt: 0.5
+raster_size: 32
+raster_resolution: 1.0
+workers: 16
+output: out/dataset

@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from intercept.config import Config
 from intercept.core.dynamics import PointMassDynamics
@@ -103,15 +104,18 @@ def _clean_fraction(nav_type, n, density=0.1):
     return sum(r[0] == 0 for r in res) / n
 
 
+@pytest.mark.slow
 def test_orca_crossing_through_forest_is_collision_free():
     """Критерий В1: 8 дронов крест-накрест через лес колонн без столкновений в >= 98 % эпизодов."""
     assert _clean_fraction("orca", 40) >= 0.98
 
 
+@pytest.mark.slow
 def test_orca_crossing_dense_forest():
     assert _clean_fraction("orca", 12, density=0.25) >= 0.7
 
 
+@pytest.mark.slow
 def test_apf_crossing_baseline():
     """APF — базовый навигатор: расхождение дронов хуже, чем у ORCA (см. README)."""
     assert _clean_fraction("apf", 12) >= 0.6

@@ -54,12 +54,21 @@ class Game:
         self.evader_dyn = evader_dyn
         self.pursuer_dyn = pursuer_dyn
         self._obst = world.obstacle_set.inflated(cfg.drone_radius)
+        self.perception = None
         self.reset()
 
     @classmethod
-    def from_config(cls, world: World, cfg: Config) -> Game:
+    def from_config(cls, world: World, cfg: Config, seed: int | None = None) -> Game:
         ev, pu = make_dynamics(cfg)
-        return cls(world, cfg.game, ev, pu)
+        from ..perception import Perception
+
+        game = cls(world, cfg.game, ev, pu)
+        game.perception = Perception(cfg.observation)
+        game._observation_seed = cfg.seed if seed is None else seed
+        game.perception.reset(
+            world, np.random.default_rng(np.random.SeedSequence([game._observation_seed, 2]))
+        )
+        return game
 
     @property
     def n_pursuers(self) -> int:
@@ -74,6 +83,10 @@ class Game:
         self.capture_margin: float | None = None  # расстояние X до G в момент перехвата
         self.events: list[Event] = []
         self._pending_failures = sorted(self.cfg.failures, key=lambda f: f.time)
+        if self.perception is not None:
+            self.perception.reset(
+                w, np.random.default_rng(np.random.SeedSequence([self._observation_seed, 2]))
+            )
 
     def evader_obs(self) -> EvaderObs:
         alive = [p.pos.copy() for p in self.pursuers if p.alive]
@@ -82,8 +95,10 @@ class Game:
         )
 
     def swarm_obs(self) -> SwarmObs:
-        """Наблюдение роя: идеальная оценка X (шум и заслонение — блок Г4)."""
+        """Общая оценка X после слияния наблюдений всех живых дронов."""
         est = TargetEstimate(self.evader.pos.copy(), self.evader.vel.copy(), self.t)
+        if self.perception is not None:
+            est = self.perception.estimate(self.evader, self.pursuers, self.t)
         return SwarmObs(self.t, [p for p in self.pursuers], est)
 
     def alive_mask(self) -> np.ndarray:

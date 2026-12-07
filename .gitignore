@@ -2,3 +2,5 @@
 .pytest_cache
 .ruff_cache
 out
+__pycache__/
+*.py[cod]

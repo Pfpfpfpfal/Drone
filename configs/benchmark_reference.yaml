@@ -1,0 +1,9 @@
+# Небольшая воспроизводимая таблица четырёх стратегий; полная сетка — benchmark.yaml.
+strategies: [classic_pursuit.yaml, classic_pn.yaml, classic_apollonius.yaml, classic_full.yaml]
+speed_ratios: [0.7]
+swarm_sizes: [2]
+densities: [0.1]
+evader_policies: [direct]
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+workers: 16
+output: out/benchmark_reference

@@ -13,15 +13,14 @@ def prediction_errors(pred: Prediction, truth: np.ndarray, horizon: float) -> di
     truth: (n, 3) истинные положения через 0, dt, 2dt, … (шаг как в прогнозе).
     Считается по первым `horizon` секундам (и не дальше, чем есть истина и валидные точки гипотезы).
     """
-    n = min(len(truth), int(horizon / pred.dt) + 1)
-    errs, ades, fdes = [], [], []
+    n = min(len(truth), int(horizon / pred.dt) + 1, pred.trajectories.shape[1], int(min(pred.valid)))
+    if n < 1:
+        raise ValueError("prediction_errors: нет общих валидных точек")
+    ades, fdes = [], []
     for m in range(pred.n_hyp):
-        k = min(n, int(pred.valid[m]))
         d = np.linalg.norm(pred.trajectories[m, :n] - truth[:n], axis=1)
-        d_valid = d[:k] if k >= 1 else d[:1]
-        ades.append(float(d_valid.mean()))
-        fdes.append(float(d[min(n, pred.trajectories.shape[1]) - 1]))
-        errs.append(d)
+        ades.append(float(d.mean()))
+        fdes.append(float(d[-1]))
     top = pred.main
     return {
         "ade_top1": ades[top],

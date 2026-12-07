@@ -11,7 +11,7 @@ from ..core.types import AgentState, Vec3
 
 @dataclass
 class TargetEstimate:
-    """Оценка состояния X (в блоке Г4 появятся шум и ковариация)."""
+    """Оценка состояния X после наблюдения/фильтрации; visible — есть доставленные измерения."""
 
     pos: Vec3
     vel: Vec3

@@ -1,0 +1,16 @@
+seed: 4
+world: {density: 0.1}
+swarm:
+  n: 6
+  controller: {type: classic}
+game: {t_max: 60}
+observation:
+  type: noisy
+  position_std: 1.0
+  dropout: 0.1
+  delay: 0.2
+  max_range: 70
+  fov_deg: 270
+  occlusion: true
+  tracker: cv
+  process_std: 1.0

@@ -73,6 +73,7 @@ class FastEnv(ParallelEnv):
         else:
             i = int(agent[1:])
             me = g.pursuers[i]
+            estimate = g.swarm_obs().estimate
             others = [j for j in range(self.n) if j != i]
             rel = np.zeros((self.n - 1, 3))
             alive = np.zeros(self.n - 1)
@@ -86,8 +87,8 @@ class FastEnv(ParallelEnv):
             o = [
                 me.pos / sz,
                 me.vel / self._v_p,
-                (e.pos - me.pos) / sz,
-                e.vel / self._v_e,
+                (estimate.pos - me.pos) / sz,
+                estimate.vel / self._v_e,
                 rel.ravel(),
                 alive,
                 goals.ravel(),
@@ -100,7 +101,7 @@ class FastEnv(ParallelEnv):
             self._rng = np.random.default_rng(seed)
         sub = int(self._rng.integers(2**31))
         self.world = generate_world(self.cfg.world, self.n, np.random.default_rng(sub), sub)
-        self.game = Game.from_config(self.world, self.cfg)
+        self.game = Game.from_config(self.world, self.cfg, seed=sub)
         self.agents = list(self.possible_agents)
         self._trails = None
         obs = {a: self._obs(a) for a in self.agents}

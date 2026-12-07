@@ -1,0 +1,9 @@
+strategies: [classic_pursuit.yaml, classic_full.yaml]
+speed_ratios: [0.85]
+swarm_sizes: [2]
+densities: [0.0]
+evader_policies: [direct]
+seeds: [0, 1]
+workers: 2
+output: out/benchmark_smoke
+bootstrap_samples: 200

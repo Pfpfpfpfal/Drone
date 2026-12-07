@@ -39,6 +39,7 @@ def success_rate(cfg, n):
 
 # ----------------------------------------------------------------- Б1
 @pytest.mark.parametrize("density,n,need", [(0.0, 20, 0.99), (0.1, 100, 0.99), (0.25, 25, 0.9)])
+@pytest.mark.slow
 def test_direct_reaches_goal(density, n, need):
     assert success_rate(make_cfg("direct", density), n) >= need
 
@@ -67,6 +68,7 @@ def time_to_confident(p, dt, thr=0.8):
 
 
 @pytest.mark.parametrize("mode", ["fraction", "ambiguity"])
+@pytest.mark.slow
 def test_deceptive_reaches_goal_and_delays_guess(mode):
     cfg_d = make_cfg("deceptive", 0.1)
     cfg_d.evader.deceptive.mode = mode
@@ -176,6 +178,7 @@ def test_style_disabled_is_deterministic_default():
     assert (ev.style.speed, ev.style.lookahead, ev.style.heading_noise) == (1.0, cfg.evader.lookahead, 0.0)
 
 
+@pytest.mark.slow
 def test_styled_evader_still_safe():
     cfg = make_cfg("direct", 0.1)
     cfg.evader.style_randomization.enabled = True

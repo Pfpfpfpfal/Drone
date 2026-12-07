@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+import yaml
 
 from intercept.config import ConfigError, config_from_dict, load_config
 
@@ -15,7 +16,18 @@ def test_demo_config_loads():
 
 def test_all_repo_configs_load():
     for p in (ROOT / "configs").glob("*.yaml"):
-        load_config(p)
+        if p.stem.startswith("benchmark"):
+            from intercept.config import _from_dict
+            from intercept.eval.benchmark import BenchmarkConfig
+
+            _from_dict(BenchmarkConfig, yaml.safe_load(p.read_text()), "benchmark")
+        elif p.stem == "dataset":
+            from intercept.config import _from_dict
+            from intercept.eval.dataset import DatasetConfig
+
+            _from_dict(DatasetConfig, yaml.safe_load(p.read_text()), "dataset")
+        else:
+            load_config(p)
 
 
 def test_unknown_field_names_field_and_suggests():
@@ -64,3 +76,9 @@ def test_evader_subconfigs_validated():
         config_from_dict({"evader": {"style_randomization": {"speed_frac": [1.0, 0.5]}}})
     cfg = config_from_dict({"evader": {"policy": "evasive", "style_randomization": {"enabled": True}}})
     assert cfg.evader.style_randomization.enabled
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf")])
+def test_non_finite_config_rejected(value):
+    with pytest.raises(ConfigError, match="observation.position_std.*конечное"):
+        config_from_dict({"observation": {"position_std": value}})

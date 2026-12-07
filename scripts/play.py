@@ -9,9 +9,12 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from dataclasses import asdict
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -23,6 +26,7 @@ def main() -> None:
     ap.add_argument("--headless", action="store_true", help="без окна")
     ap.add_argument("--video", default=None, help="путь к mp4/gif")
     ap.add_argument("--show-path", action="store_true", help="рисовать запланированный путь X")
+    ap.add_argument("--output", help="каталог summary.json + trajectory.csv")
     ap.add_argument("--png", default=None, help="итоговый график траекторий")
     args = ap.parse_args()
     if args.headless:
@@ -31,6 +35,7 @@ def main() -> None:
     from intercept.config import ConfigError, load_config
     from intercept.envs.game import Game
     from intercept.evader import make_evader
+    from intercept.eval.episode import EpisodeRecorder
     from intercept.swarm import make_controller
     from intercept.viz.live import LiveViewer
     from intercept.viz.plot import plot_episode
@@ -43,13 +48,16 @@ def main() -> None:
     except ConfigError as exc:
         sys.exit(f"Ошибка конфига: {exc}")
     seed = cfg.seed if args.seed is None else args.seed
+    cfg.seed = seed
     world = generate_world(cfg.world, cfg.swarm.n, np.random.default_rng(seed), seed)
     game = Game.from_config(world, cfg)
     evader = make_evader(cfg)
-    evader.reset(world, None, np.random.default_rng(seed + 1))
+    evader.reset(world, None, np.random.default_rng(np.random.SeedSequence([seed, 1])))
     controller = make_controller(cfg)
     if controller:
         controller.reset(world)
+
+    metrics = EpisodeRecorder(cfg, seed, world) if args.output else None
 
     dt = cfg.game.dt
     skip = max(1, round(1.0 / (cfg.viz.fps * dt)))
@@ -63,8 +71,17 @@ def main() -> None:
     step, running = 0, True
     idle = np.zeros((game.n_pursuers, 3))  # swarm.controller.type: idle — рой стоит
     while running and not game.outcome.done:
-        cmds = controller.act(game.swarm_obs()) if controller else idle
-        game.step(evader.act(game.evader_obs()), cmds)
+        start = perf_counter()
+        obs = game.swarm_obs()
+        cmds = controller.act(obs) if controller else idle
+        evader_cmd = evader.act(game.evader_obs())
+        command_seconds = perf_counter() - start
+        if metrics:
+            metrics.record(game, obs, controller.prediction if controller else None)
+        start = perf_counter()
+        game.step(evader_cmd, cmds)
+        if metrics:
+            metrics.step_seconds.append(command_seconds + perf_counter() - start)
         trails.push(game)
         full.push(game)
         step += 1
@@ -76,6 +93,10 @@ def main() -> None:
                 rec.add(renderer.frame(game, trails, overlay))
             if viewer:
                 running = viewer.show(game, trails, overlay)
+    if metrics:
+        metrics.record(game, game.swarm_obs())
+        metrics.finish(game).save(args.output)
+        (Path(args.output) / "config.yaml").write_text(yaml.safe_dump(asdict(cfg), allow_unicode=True))
     if viewer and running:  # показать финальный кадр до закрытия окна
         for _ in range(int(fps * 2)):
             if not viewer.show(game, trails):
